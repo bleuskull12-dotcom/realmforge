@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>RealmForge RPG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial;background:#111;color:white;}
+#top{padding:10px;text-align:center;}
+#map{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:10px;}
+.tile{aspect-ratio:1;background:#333;border-radius:4px;font-size:10px;display:flex;align-items:center;justify-content:center;}
+.player{background:#2ecc71;}
+.forest{background:#0a5;}
+.desert{background:#c90;}
+.snow{background:#8cf;}
+.volcano{background:#f44;}
+.ruins{background:#999;}
+#panel{padding:10px;}
+button{width:100%;padding:10px;margin:5px 0;font-size:16px;border:none;border-radius:8px;}
+#log{height:120px;overflow-y:auto;background:black;padding:5px;border-radius:5px;font-size:12px;}
+</style>
+</head>
+<body>
+
+<div id="top">
+<h2>RealmForge RPG</h2>
+<div id="stats"></div>
+</div>
+
+<div id="map"></div>
+
+<div id="panel">
+<button onclick="move(0,-1)">⬆ Haut</button>
+<div style="display:flex;gap:5px;">
+<button onclick="move(-1,0)">⬅ Gauche</button>
+<button onclick="move(1,0)">➡ Droite</button>
+</div>
+<button onclick="move(0,1)">⬇ Bas</button>
+
+<button onclick="explore()">Explorer la case</button>
+<button onclick="quest()">Quête</button>
+<button onclick="rest()">Repos</button>
+<div id="log"></div>
+</div>
+
+<script>
+const size = 10;
+let map = [];
+let player = {
+  x:5,y:5,hp:100,maxHp:100,classe:null,lvl:1,xp:0,
+  hunger:100,thirst:100,force:5,def:3,inv:{bois:0,fer:0,nourriture:2}
+};
+
+const classes = {
+ Guerrier:{force:3,def:2},
+ Mage:{force:1,def:1},
+ Voleur:{force:2,def:1}
+};
+
+const biomes = ["forest","desert","snow","volcano","ruins"];
+
+function init(){
+  player.classe = prompt("Choisis ta classe: Guerrier, Mage, Voleur") || "Guerrier";
+  let c = classes[player.classe]||classes.Guerrier;
+  player.force += c.force; player.def += c.def;
+
+  for(let y=0;y<size;y++){
+    map[y]=[];
+    for(let x=0;x<size;x++){
+      map[y][x]=biomes[Math.floor(Math.random()*biomes.length)];
+    }
+  }
+  draw();
+  log("Bienvenue aventurier " + player.classe);
+}
+
+function draw(){
+  const m = document.getElementById("map");
+  m.innerHTML="";
+  for(let y=0;y<size;y++){
+    for(let x=0;x<size;x++){
+      let d = document.createElement("div");
+      d.className="tile "+map[y][x];
+      if(x===player.x && y===player.y) d.className="tile player";
+      m.appendChild(d);
+    }
+  }
+  document.getElementById("stats").innerHTML =
+   `❤️${player.hp}/${player.maxHp} | 🍗${player.hunger} | 💧${player.thirst} | Force:${player.force} Déf:${player.def} | Lvl ${player.lvl}`;
+}
+
+function log(t){
+ let l=document.getElementById("log");
+ l.innerHTML+=t+"<br>";
+ l.scrollTop=l.scrollHeight;
+}
+
+function move(dx,dy){
+ let nx=player.x+dx, ny=player.y+dy;
+ if(nx>=0&&nx<size&&ny>=0&&ny<size){
+   player.x=nx; player.y=ny;
+   player.hunger-=2; player.thirst-=2;
+   log("Déplacement...");
+ }
+ draw();
+}
+
+function explore(){
+ if(Math.random()<0.5){
+   let dmg=Math.floor(Math.random()*10)+3;
+   player.hp-=Math.max(0,dmg-player.def);
+   log("⚔ Combat -" + dmg + " HP");
+ } else {
+   let r=["bois","fer","nourriture"][Math.floor(Math.random()*3)];
+   player.inv[r]=(player.inv[r]||0)+1;
+   log("🎒 Trouvé "+r);
+ }
+ draw();
+}
+
+function quest(){
+ log("📜 Quête: Tue 3 monstres (simulé)");
+ player.xp+=10;
+ if(player.xp>=20){ player.lvl++; player.force++; player.def++; player.xp=0; log("⬆ Niveau supérieur !"); }
+ draw();
+}
+
+function rest(){
+ if(player.inv.nourriture>0){
+   player.inv.nourriture--;
+   player.hp=Math.min(player.maxHp,player.hp+25);
+   player.hunger=Math.min(100,player.hunger+30);
+   player.thirst=Math.min(100,player.thirst+30);
+   log("Repos effectué.");
+ } else log("Pas de nourriture.");
+ draw();
+}
+
+init();
+</script>
+
+</body>
+</html>
